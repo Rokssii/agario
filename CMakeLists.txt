@@ -19,13 +19,12 @@ FetchContent_MakeAvailable(SFML)
 # -- Boost
 
 set(BOOST_ROOT "${CMAKE_SOURCE_DIR}/boost_1_92_0")
+find_package(Boost REQUIRED)
 
 # -- Общие настройки
-add_library(agar_common INTERFACE)
-target_include_directories(agar_common INTERFACE "${CMAKE_SOURCE_DIR}/common")
-target_compile_definitions(agar_common INTERFACE
-    BOOTS_ERROR_CODE_HEADER_ONLY
-    )
+add_library(agar_common STATIC common/protocol.cpp)
+target_include_directories(agar_common PUBLIC "${CMAKE_SOURCE_DIR}/common")
+
 
     # -- Сервер
 
@@ -36,10 +35,7 @@ server/tcp_session.cpp
 )
 target_include_directories(agar_server PRIVATE
 "${CMAKE_SOURCE_DIR}/server"
-${BOOST_ROOT}
-)
-find_package(Threads REQUIRED)
-target_link_libraries(agar_server PRIVATE agar_common Threads::Threads)
+target_link_libraries(agar_server PRIVATE agar_common Boost::headers Threads::Threads)
 
 # -- Клиент
 
