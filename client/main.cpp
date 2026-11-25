@@ -1,29 +1,64 @@
 #include "client.h"
+#include "protocol.h"
 
 #include <iostream>
-#include <stdexcept>
+#include <string>
 #include <thread>
 #include <chrono>
 
 
-int main(int argc, char const *argv[])
+int main(int argc, char const* argv[])
 {
  const std::string host = (argc > 1) ? argv[1] : "127.0.0.1";
- const unsigned short port = (argc > 2);
+ const unsigned short tcpPort = (argc > 2);
        ? static_cast<unsigned short>(std::stoi(argv[2]))
-       : 1234;
+       : 9002;
+const unsigned short udpPort = (argc > 3)
+      ? static_cast<unsigned short>(std::stoi(argv[3]))
+      : 9003;
 
        try {
-        Client client(host, port);
+        Client client(host, tcpPort, udpPort);
         client.connect();
 
-        client.send("hello");
+        client.sendJoin("Player");
+        uint32_t myld = 0;
+        bool registered = false;
 
         while (client.isConnected()) {
              for (const auto& msg : client.receive()) {
-                 std::cout << "Server: " << msg << '\n';
+              switch (msg.type) {
+                case protocol::MSG_WELCOME: {
+                  protocol::WelcomeMsg w;
+                  if (protocol::parse_welcome(msg.payload, w)) {
+                    myld = w.id;
+                    std::cout << "Welcome, ваш id: " << myld << '\n';
+                  }
+                  break;
+                }
+                case protocol::MSG_DIED:
+                  std::cout << "Вас съели!\n";
+                  break;
+                  default:
+                  break;
+              }
              }
-             std::this_thread::sleep_for(std::chrono::microseconds(50));
+             if (myld != 0 && !registered) {
+              client.sendUdpHello(myld);
+              registered = true;
+              std::cout << "UDP  зарегистрирован\n";
+             }
+
+             for (const auto& msg : client.recerveUdp()) {
+              if (msg.type == protocol::MSG_STATE) {
+                protocol::StateMsg s;
+                if (protocol::parse_state(msg.payload, s))
+                std::cout << "Игроков: " << s.players.size()
+                  << " , еды: " << s.food.size() << '\n'
+              }
+             }
+
+             std::this_thread::sleep_for(std::chrono::milliseconds(50));
         }
        }
        catch (const std::exception& e) {
