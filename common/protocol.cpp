@@ -104,7 +104,7 @@ std::vector<uint8_t> make_state(const std::vector<PlayerState>& ps, const std::v
         putF32(p, pl.x);
         putF32(p, pl.y);
         putF32(p, pl.radius);
-        p.push_back(uint8_t(pl.name.size());
+        p.push_back(uint8_t(pl.name.size()));
         p.inset(p.end(), pl.name.begin(), pl.name.end());
     }
     putU16(p, uint16_t(fl.size()));
