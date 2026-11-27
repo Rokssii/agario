@@ -7,14 +7,14 @@
 
 struct Message {
     uint8_t type;
-    std::vector<uint8_t> payload;
-}
+    std::vector<uint8_t> payload
+};
 
 
 class Client
 {
     public:
-    Client(const std::string& host, unsigned short tcpPort, usingned udpPort);
+    Client(const std::string& host, unsigned short tcpPort, unsingned short udpPort);
     ~Client();
 
     void connect();
@@ -23,9 +23,9 @@ class Client
     void sendJoin(const std::string& name);
     void sendInput(float x, float y);
 
-    void senUdpHello(uint32_t id);
-    std::vector<Message> recerve();
-    std::vector<Message> recerveUdp();
+    void sendUdpHello(uint32_t id);
+    std::vector<Message> receive();
+    std::vector<Message> receiveUdp();
     bool isConnected() const;
 
 private:
