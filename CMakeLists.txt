@@ -1,62 +1,35 @@
 cmake_minimum_required(VERSION 3.28)
-project(agar_server)
+project(agar LANGUAGES CXX)
 
+# -------- Глобальные настройки --------
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 
-# -- SFML
+# Единый кэш FetchContent для всех режимов сборки (см. build.sh:
+# build-каталоги раздельные, но _deps общий — не качаем Boost/SFML повторно)
+set(FETCHCONTENT_BASE_DIR "${CMAKE_SOURCE_DIR}/build/_deps" CACHE PATH "" FORCE)
 
-include(FetchContent)
-FetchContent_Declare(SFML
-    GIT_REPOSITORY https://github.com/SFML/SFML.git
-    GIT_TAG 3.1.0
-    GIT_SHALLOW ON)
-FetchContent_MakeAvailable(SFML)
+# -------- Опции --------
+option(BUILD_SERVER "Build agar server" ON)
+option(BUILD_CLIENT "Build agar client" ON)
 
-# -- Boost
+if(NOT BUILD_SERVER AND NOT BUILD_CLIENT)
+    message(FATAL_ERROR "Не выбрано ни одной цели: включите BUILD_SERVER и/или BUILD_CLIENT")
+endif()
 
-set(BOOST_INCLUDE_LIBRARIES asio system)
-set(BOOST_ENABLE_CMAKE ON)
-FetchContent_Declare(
-    Boost
-    GIT_REPOSITORY https://github.com/boostorg/boost.git
-    GIT_TAG boost-1.92.0
-    GIT_SHALLOW TRUE
-)
-FetchContent_MakeAvailable(Boost)
+# -------- Общая библиотека --------
+add_subdirectory(common)
 
-# -- Общие настройки
+# -------- Сервер --------
+if(BUILD_SERVER)
+    add_subdirectory(server)
+endif()
 
-add_library(agar_common STATIC common/protocol.cpp)
-target_include_directories(agar_common PUBLIC "${CMAKE_SOURCE_DIR}/common")
-
-# -- Сервер
-
-add_executable(agar_server
-    server/main.cpp
-    server/udp_server.cpp
-    server/tcp_session.cpp
-)
-target_include_directories(agar_server PRIVATE
-    "${CMAKE_SOURCE_DIR}/server"
-)
-target_link_libraries(agar_server PRIVATE
-    agar_common
-    Boost::asio
-)
-
-# -- Клиент
-
-add_executable(agar_client client/main.cpp client/client.cpp)
-target_include_directories(agar_client PRIVATE "${CMAKE_SOURCE_DIR}/client")
-target_link_libraries(agar_client PRIVATE
-    agar_common
-    SFML::Graphics
-    SFML::Network
-    SFML::Window
-    SFML::System
-)
-
+# -------- Клиент --------
+if(BUILD_CLIENT)
+    add_subdirectory(client)
+endif()
