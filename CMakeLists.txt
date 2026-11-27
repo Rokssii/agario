@@ -18,9 +18,15 @@ FetchContent_MakeAvailable(SFML)
 
 # -- Boost
 
-set(BOOST_ROOT "${CMAKE_SOURCE_DIR}/boost_1_92_0")
-find_package(Boost REQUIRED)
-find_package(Threads REQUIRED)
+set(BOOST_INCLUDE_LIBRARIES asio system)
+set(BOOST_ENABLE_CMAKE ON)
+FetchContent_Declare(
+    Boost
+    GIT_REPOSITORY https://github.com/boostorg/boost.git
+    GIT_TAG boost-1.92.0
+    GIT_SHALLOW TRUE
+)
+FetchContent_MakeAvailable(Boost)
 
 # -- Общие настройки
 
@@ -39,8 +45,7 @@ target_include_directories(agar_server PRIVATE
 )
 target_link_libraries(agar_server PRIVATE
     agar_common
-    Boost::headers
-    Threads::Threads
+    Boost::asio
 )
 
 # -- Клиент
