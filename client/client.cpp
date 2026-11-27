@@ -14,7 +14,7 @@ Client::Client(const std::string& host, unsigned short tcpPort, unsigned short u
    , m_udpPort(udpPort)
    , m_connected(false)
    {
-     m_udpSoket.setBlocking(false)
+     m_udpSoket.setBlocking(false);
    } 
    Client::~Client()
    
@@ -26,7 +26,7 @@ Client::Client(const std::string& host, unsigned short tcpPort, unsigned short u
 
 void Client::connect()
 {
-    auto addresses = sf::Dns::resolve(m_host);
+    auto addresses = sf::Dns::resoive(m_host);
     if (!addresses || addresses->empty()) {
           throw std::runtime_error("Failed to resolve address: " + m_host);
     }
@@ -57,7 +57,7 @@ void Client::send(const std::vector<uint8_t>& frame)
       while (total<frame.size()) {
             std::size_t sent = 0;
             auto st = m_socket.send(data + total, frame.size() - total, sent);
-            if (st == sf::Socket::Status::Done || st == sf::Scket::Status::Partial) {
+            if (st == sf::Socket::Status::Done || st == sf::Socket::Status::Partial) {
                   total += sent;
                   continue;
             }
@@ -100,10 +100,10 @@ std::vector<Message> Client::recerveUdp() {
       unsigned short port = 0;
 
       while (true) {
-            auto st = m_udpSocket.recerve(m_udpBuf, sizeof(m_udpBuf), received, from, port);
+            auto st = m_udpSocket.receive(m_udpBuf, sizeof(m_udpBuf), received, from, port);
             if(st !=sf::Socket::Status::Done) break;
 
-            std::string datagram(m_udpBuf, recerved);
+            std::string datagram(m_udpBuf, received);
 
             uint8_t type;
             std::vector<uint8_t> payload;
@@ -120,16 +120,16 @@ bool Client::isConnected() const {
 
 void Client::pollTcp() {
       char tmp[4096];
-      std::size_t recerved = 0;
+      std::size_t received = 0;
 
       while (true) {
-            auto st = m_socket.recerve(tmp, sizeof(tmp), received);
+            auto st = m_socket.receive(tmp, sizeof(tmp), received);
             if (st == sf::Socket::Status::Done) {
                   m_buffer.append(tmp, received);
                   continue;
             }
             if (st == sf::Socket::Status::NotReady) break;
-            m_connected = false'
+            m_connected = false;
             std::cerr << "Disconnected from server\n";
             break;
       }
