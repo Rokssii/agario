@@ -2,7 +2,8 @@
 
 #include <SFML/Network.hpp>
 #include <cstdint>
-#include <string> 
+#include <optional>
+#include <string>
 #include <vector>
 
 struct Message {
