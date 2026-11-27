@@ -14,7 +14,7 @@ Client::Client(const std::string& host, unsigned short tcpPort, unsigned short u
    , m_udpPort(udpPort)
    , m_connected(false)
    {
-     m_udpSoket.setBlocking(false);
+     m_udpSocket.setBlocking(false);
    } 
    Client::~Client()
    
