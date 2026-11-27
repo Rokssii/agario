@@ -10,7 +10,7 @@
 int main(int argc, char const* argv[])
 {
  const std::string host = (argc > 1) ? argv[1] : "127.0.0.1";
- const unsigned short tcpPort = (argc > 2);
+ const unsigned short tcpPort = (argc > 2)
        ? static_cast<unsigned short>(std::stoi(argv[2]))
        : 9002;
 const unsigned short udpPort = (argc > 3)
@@ -49,12 +49,13 @@ const unsigned short udpPort = (argc > 3)
               std::cout << "UDP  зарегистрирован\n";
              }
 
-             for (const auto& msg : client.recerveUdp()) {
+             for (const auto& msg : client.receiveUdp()) {
               if (msg.type == protocol::MSG_STATE) {
                 protocol::StateMsg s;
-                if (protocol::parse_state(msg.payload, s))
+                if (protocol::parse_state(msg.payload, s)) {
                 std::cout << "Игроков: " << s.players.size()
-                  << " , еды: " << s.food.size() << '\n'
+                  << " , еды: " << s.food.size() << '\n';
+                }
               }
              }
 
