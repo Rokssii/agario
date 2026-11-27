@@ -17,7 +17,7 @@ namespace protocol {
     void putF32(std::vector<uint8_t>& b, float v) {
         uint32_t u;
         std::memcpy(&u, &v, 4);
-        putU32(b. u);
+        putU32(b, u);
     }
 
     struct Reader {
@@ -29,7 +29,7 @@ namespace protocol {
             if (p + 1 > n) { ok = false; return 0;}
             return d[p++];
         }
-        uint16_t() {
+        uint16_t u16() {
             uint16_t lo = u8();
             uint16_t hi = u8();
             return uint16_t(lo | (hi << 8));
@@ -43,7 +43,7 @@ namespace protocol {
         float f32() {
             uint32_t u = u32();
             float v = 0.f;
-            if (ok) std::memcry(&v, &u, 4);
+            if (ok) std::memcpy(&v, &u, 4);
             return v;
         }
        std::string str(std::size_t len) {
@@ -98,16 +98,16 @@ std::vector<uint8_t> make_died(uint32_t id) {
 
 std::vector<uint8_t> make_state(const std::vector<PlayerState>& ps, const std::vector<FoodState>& fs) {
     std::vector<uint8_t> p;
-    putU16(p, uint16_t(ps.sze()));
+    putU16(p, uint16_t(ps.size()));
     for(const auto& pl : ps) {
         putU32(p, pl.id);
         putF32(p, pl.x);
         putF32(p, pl.y);
         putF32(p, pl.radius);
         p.push_back(uint8_t(pl.name.size()));
-        p.inset(p.end(), pl.name.begin(), pl.name.end());
+        p.insert(p.end(), pl.name.begin(), pl.name.end());
     }
-    putU16(p, uint16_t(fl.size()));
+    putU16(p, uint16_t(fs.size()));
     for(const auto& f : fs) {
         putU32(p, f.id);
         putF32(p, f.x);
@@ -160,12 +160,12 @@ bool parse_state(const std::vector<uint8_t>& p, StateMsg& out) {
         uint8_t len = r.u8();
         pl.name = r.str(len);
         if (!r.ok) return false;
-        out.playeers.push_back(std::move(pl));
+        out.players.push_back(std::move(pl));
     }
 
     uint16_t nf = r.u16();
     if (!r.ok) return false;
-    out.food.recerve(nf);
+    out.food.reserve(nf);
     for (uint16_t i = 0; i < nf; ++i) {
         FoodState f;
         f.id = r.u32();
