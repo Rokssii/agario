@@ -34,7 +34,7 @@ private:
 
     std::string m_host;
     unsigned short m_tcpPort, m_udpPort;
-    sf::IpAddress m_address;
+    std::optional<sf::IpAddress> m_address;
     sf::TcpSocket m_socket;
     sf::UdpSocket m_udpSocket;
     std::string m_buffer;

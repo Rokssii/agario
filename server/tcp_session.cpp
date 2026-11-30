@@ -1,7 +1,13 @@
 #include "tcp_session.h"
 
-TcpSession::TcpSession(tcp::socket sock, UdpServer &udp)
-    : sock_(std::move(sock)), udp_(udp)
+#include "protocol.h"
+
+#include <cstring>
+
+using boost::system::error_code;
+
+TcpSession::TcpSession(tcp::socket sock, UdpServer &udp, Game &game)
+    : sock_(std::move(sock)), udp_(udp), game_(game)
 {
 }
 
@@ -12,6 +18,30 @@ void TcpSession::start()
 
 void TcpSession::close()
 {
+    if (playerId_ != 0)
+    {
+        udp_.unregisterClient(playerId_);
+        game_.leave(playerId_);
+        playerId_ = 0;
+    }
+    error_code ec;
+    sock_.close(ec);
+}
+
+void TcpSession::send(std::vector<uint8_t> data)
+{
+    if (!sock_.is_open() || data.empty())
+        return;
+    auto self = shared_from_this();
+    auto buf = std::make_shared<std::vector<uint8_t>>(std::move(data));
+    net::async_write(
+        sock_,
+        net::buffer(*buf),
+        [self, buf](error_code ec, std::size_t)
+        {
+            if (ec)
+                self->close();
+        });
 }
 
 void TcpSession::doReadHeader()
@@ -28,7 +58,12 @@ void TcpSession::doReadHeader()
                 return;
             }
             uint8_t type = self->hdr_[0];
-            uint16_t len = self->hdr_[1] | (self->hdr_[2] << 8);
+            uint16_t len = uint16_t(self->hdr_[1] | (self->hdr_[2] << 8));
+            if (len > 1024)
+            {
+                self->close();
+                return;
+            }
             self->doReadBody(type, len);
         });
 }
@@ -37,31 +72,43 @@ void TcpSession::doReadBody(uint8_t type, uint16_t len)
 {
     body_.resize(len);
     auto self = shared_from_this();
-    net::async_read(
-        sock_,
-        net::buffer(body_),
-        [self, type](error_code ec, std::size_t) {
-            if (ec) 
-            {
-                self->close();
-                return;
-            }
-            if (type == 1)
-            {
-                uint8_t out[4];
-                // TODO: дописать потом
-                net::write(self->sock_, net::buffer(out, 4));
-            } else if (type == 2)
-            {
-                if (self->body_.size() >= 8)
-                {
-                    float x, y;
-                    std::memcpy(&x, self->body_.data(), 4);
-                    std::memcpy(&y, self->body_.data() + 4, 4);
-                }
-            }
-            self->doReadHeader();
+    auto onBody = [self, type](error_code ec, std::size_t)
+    {
+        if (ec)
+        {
+            self->close();
+            return;
         }
-    );
 
+        if (type == protocol::MSG_JOIN)
+        {
+            protocol::JoinMsg msg;
+            if (self->playerId_ == 0 && protocol::parse_join(self->body_, msg))
+            {
+                self->playerId_ = self->game_.join(std::move(msg.name));
+                self->send(protocol::make_welcome(self->playerId_));
+            }
+        }
+        else if (type == protocol::MSG_INPUT)
+        {
+            protocol::InputMsg msg;
+            if (self->playerId_ != 0 && protocol::parse_input(self->body_, msg))
+                self->game_.setTarget(self->playerId_, msg.x, msg.y);
+        }
+        else if (type == protocol::MSG_LEAVE)
+        {
+            self->close();
+            return;
+        }
+
+        self->doReadHeader();
+    };
+
+    if (len == 0)
+    {
+        onBody({}, 0);
+        return;
+    }
+
+    net::async_read(sock_, net::buffer(body_), onBody);
 }

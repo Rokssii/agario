@@ -31,9 +31,9 @@ void Client::connect()
             throw std::runtime_error("Failed to resolve address: " + m_host);
       }
       m_address = addresses->front();
-      std::cout << "Resolved: " << m_address.toString() << '\n';
+      std::cout << "Resolved: " << m_address->toString() << '\n';
 
-      auto st = m_socket.connect(m_address, m_tcpPort, sf::seconds(5));
+      auto st = m_socket.connect(*m_address, m_tcpPort, sf::seconds(5));
       if (st != sf::Socket::Status::Done)
       {
             throw std::runtime_error(
@@ -42,7 +42,7 @@ void Client::connect()
 
       m_socket.setBlocking(false);
       m_connected = true;
-      std::cout << "Connected to " << m_address.toString() << ':' << m_tcpPort << '\n';
+      std::cout << "Connected to " << m_address->toString() << ':' << m_tcpPort << '\n';
 }
 
 void Client::send(const std::vector<uint8_t> &frame)
@@ -82,7 +82,9 @@ void Client::sendUdpHello(uint32_t id)
       unsigned char buf[4];
       for (int i = 0; i < 4; ++i)
             buf[i] = uint8_t(id >> (8 * i));
-      m_udpSocket.send(buf, 4, m_address, m_udpPort);
+      if (!m_address)
+            return;
+      m_udpSocket.send(buf, 4, *m_address, m_udpPort);
 }
 
 std::vector<Message> Client::receive()

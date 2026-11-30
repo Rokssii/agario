@@ -4,6 +4,8 @@
 #include <cstdint>
 #include <memory>
 #include <mutex>
+#include <unordered_map>
+#include <vector>
 
 namespace net = boost::asio;
 using udp = net::ip::udp;
@@ -17,7 +19,7 @@ public:
     void start();
     void registerClient(uint32_t id, udp::endpoint ep);
     void unregisterClient(uint32_t id);
-    void broadcastSnapshot();
+    void broadcast(std::vector<uint8_t> packet);
 
 private:
     void doReceive();
@@ -28,8 +30,3 @@ private:
     std::mutex m_;
     std::unordered_map<uint32_t, udp::endpoint> clients_;
 };
-
-// socket
-// mutex
-// map
-// callback
