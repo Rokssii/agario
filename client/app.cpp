@@ -1,4 +1,4 @@
-#include "app.h"
+﻿#include "app.h"
 
 #include <cmath>
 #include <iostream>
@@ -20,7 +20,7 @@ App::~App()
     if (m_client.isConnected())
     {
         try { m_client.send(protocol::make_leave()); }
-        catch (...) {} // при выходе ошибки сети не критичны
+        catch (...) {} // РїСЂРё РІС‹С…РѕРґРµ РѕС€РёР±РєРё СЃРµС‚Рё РЅРµ РєСЂРёС‚РёС‡РЅС‹
     }
 }
 
@@ -40,7 +40,7 @@ void App::run()
                 {
                     if (m_died)
                     {
-                        // респавн: сервер пришлёт новый WELCOME
+                        // СЂРµСЃРїР°РІРЅ: СЃРµСЂРІРµСЂ РїСЂРёС€Р»С‘С‚ РЅРѕРІС‹Р№ WELCOME
                         m_client.sendJoin(m_name);
                         m_udpRegistered = false;
                     }
@@ -54,32 +54,42 @@ void App::run()
         for (const auto& msg : m_client.receive())
             handleTcp(msg);
 
-        // регистрация UDP-канала после welcome (и после каждого респавна)
+        // СЂРµРіРёСЃС‚СЂР°С†РёСЏ UDP-РєР°РЅР°Р»Р° РїРѕСЃР»Рµ welcome (Рё РїРѕСЃР»Рµ РєР°Р¶РґРѕРіРѕ СЂРµСЃРїР°РІРЅР°)
         if (m_myId != 0 && !m_udpRegistered)
         {
             m_client.sendUdpHello(m_myId);
             m_udpRegistered = true;
-            std::cout << "UDP зарегистрирован\n";
+            std::cout << "UDP Р·Р°СЂРµРіРёСЃС‚СЂРёСЂРѕРІР°РЅ\n";
         }
 
-        // UDP: снапшоты состояния
+        // UDP: СЃРЅР°РїС€РѕС‚С‹ СЃРѕСЃС‚РѕСЏРЅРёСЏ
         for (const auto& msg : m_client.receiveUdp())
             handleUdp(msg);
 
-        // инпут 20 раз в секунду
+        // РёРЅРїСѓС‚ 20 СЂР°Р· РІ СЃРµРєСѓРЅРґСѓ
         if (m_inputTimer.getElapsedTime() >= sf::milliseconds(50))
         {
             m_inputTimer.restart();
             updateInput();
         }
 
-        m_view.update(m_state, m_myId,
+        if (m_myId != 0)
+            {
+                m_died = true;
+                for (const auto& p : m_state.players)
+                    if (p.id == m_myId)
+                    {
+                        m_died = false;
+                        break;
+                    }
+            }
+            m_view.update(m_state, m_myId,
             float(m_window.getSize().y) / float(m_window.getSize().x));
         draw();
     }
 
     if (!m_client.isConnected())
-        std::cerr << "Соединение с сервером потеряно\n";
+        std::cerr << "РЎРѕРµРґРёРЅРµРЅРёРµ СЃ СЃРµСЂРІРµСЂРѕРј РїРѕС‚РµСЂСЏРЅРѕ\n";
 }
 
 void App::handleTcp(const Message& msg)
@@ -95,14 +105,14 @@ void App::handleTcp(const Message& msg)
                     m_udpRegistered = false;
                 m_myId = w.id;
                 m_died = false;
-                std::cout << "Welcome, ваш id: " << m_myId << '\n';
+                std::cout << "Welcome, РІР°С€ id: " << m_myId << '\n';
             }
             break;
         }
         case protocol::MSG_DIED:
-            std::cout << "Вас съели!\n";
+            std::cout << "Р’Р°СЃ СЃСЉРµР»Рё!\n";
             m_died = true;
-            m_udpRegistered = false; // сервер забыл наш UDP-адрес, перерегистрируемся
+            m_udpRegistered = false; // СЃРµСЂРІРµСЂ Р·Р°Р±С‹Р» РЅР°С€ UDP-Р°РґСЂРµСЃ, РїРµСЂРµСЂРµРіРёСЃС‚СЂРёСЂСѓРµРјСЃСЏ
             break;
         default:
             break;
@@ -129,9 +139,9 @@ void App::updateInput()
     sf::Vector2f d = sf::Vector2f(mp) - center;
     float len = std::sqrt(d.x * d.x + d.y * d.y);
     if (len < 5.f)
-        return; // курсор в центре окна — стоим
+        return; // РєСѓСЂСЃРѕСЂ РІ С†РµРЅС‚СЂРµ РѕРєРЅР° вЂ” СЃС‚РѕРёРј
 
-    // сервер ждёт нормализованное направление — поедет в сторону курсора
+    // СЃРµСЂРІРµСЂ Р¶РґС‘С‚ РЅРѕСЂРјР°Р»РёР·РѕРІР°РЅРЅРѕРµ РЅР°РїСЂР°РІР»РµРЅРёРµ вЂ” РїРѕРµРґРµС‚ РІ СЃС‚РѕСЂРѕРЅСѓ РєСѓСЂСЃРѕСЂР°
     m_client.sendInput(d.x / len, d.y / len);
 }
 
