@@ -6,12 +6,13 @@
 
 #include "client.h"
 #include "protocol.h"
-#include " world_view.h"
+#include "world_view.h"
 
 class App
 {
     public:
-        App(const std::string& host, unsigned short tcpPort, const std::string& name);
+        App(const std::string& host, unsigned short tcpPort,
+            unsigned short udpPort, const std::string& name);
         ~App();
         void run();
 

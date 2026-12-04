@@ -12,6 +12,8 @@ FetchContent_MakeAvailable(SFML)
 add_executable(agar_client
     main.cpp
     client.cpp
+    app.cpp
+    world_view.cpp
 )
 target_include_directories(agar_client PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(agar_client PRIVATE

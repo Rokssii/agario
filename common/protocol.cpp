@@ -1,4 +1,4 @@
-#include "protocol.h"
+﻿#include "protocol.h"
 
 #include <cstring>
 
@@ -83,6 +83,10 @@ std::vector<uint8_t> make_input(float x, float y) {
 std::vector<uint8_t> make_leave() {
     return frame(MSG_LEAVE, {});
 }
+std::vector<uint8_t> make_split() {
+    return frame(MSG_SPLIT, {});
+}
+
 
 std::vector<uint8_t> make_welcome(uint32_t id) {
     std::vector<uint8_t> p;
@@ -104,6 +108,7 @@ std::vector<uint8_t> make_state(const std::vector<PlayerState>& ps, const std::v
         putF32(p, pl.x);
         putF32(p, pl.y);
         putF32(p, pl.radius);
+        putU32(p, pl.score);
         p.push_back(uint8_t(pl.name.size()));
         p.insert(p.end(), pl.name.begin(), pl.name.end());
     }
@@ -157,6 +162,7 @@ bool parse_state(const std::vector<uint8_t>& p, StateMsg& out) {
         pl.x = r.f32();
         pl.y = r.f32();
         pl.radius = r.f32();
+        pl.score = r.u32();
         uint8_t len = r.u8();
         pl.name = r.str(len);
         if (!r.ok) return false;

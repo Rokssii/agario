@@ -33,15 +33,28 @@ void App::run()
             if (event->is<sf::Event::Closed>())
                 m_window.close();
             else if (const auto* key = event->getIf<sf::Event::KeyPressed>())
+            {
                 if (key->code == sf::Keyboard::Key::Escape)
                     m_window.close();
+                else if (key->code == sf::Keyboard::Key::Space)
+                {
+                    if (m_died)
+                    {
+                        // респавн: сервер пришлёт новый WELCOME
+                        m_client.sendJoin(m_name);
+                        m_udpRegistered = false;
+                    }
+                    else if (m_myId != 0)
+                        m_client.sendSplit();
+                }
+            }
         }
 
         // TCP: welcome / died
         for (const auto& msg : m_client.receive())
             handleTcp(msg);
 
-        // одна регистрация UDP-канала после welcome
+        // регистрация UDP-канала после welcome (и после каждого респавна)
         if (m_myId != 0 && !m_udpRegistered)
         {
             m_client.sendUdpHello(m_myId);
@@ -78,8 +91,10 @@ void App::handleTcp(const Message& msg)
             protocol::WelcomeMsg w;
             if (protocol::parse_welcome(msg.payload, w))
             {
+                if (w.id != m_myId)
+                    m_udpRegistered = false;
                 m_myId = w.id;
-                m_died = false; // сервер после смерти шлёт новый WELCOME с тем же id
+                m_died = false;
                 std::cout << "Welcome, ваш id: " << m_myId << '\n';
             }
             break;
@@ -87,6 +102,7 @@ void App::handleTcp(const Message& msg)
         case protocol::MSG_DIED:
             std::cout << "Вас съели!\n";
             m_died = true;
+            m_udpRegistered = false; // сервер забыл наш UDP-адрес, перерегистрируемся
             break;
         default:
             break;

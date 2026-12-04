@@ -76,6 +76,11 @@ void Client::sendInput(float x, float y)
 {
       send(protocol::make_input(x, y));
 }
+void Client::sendSplit()
+{
+    send(protocol::make_split());
+}
+
 
 void Client::sendUdpHello(uint32_t id)
 {

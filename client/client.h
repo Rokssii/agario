@@ -23,6 +23,8 @@ public:
     void send(const std::vector<uint8_t> &frame);
     void sendJoin(const std::string &name);
     void sendInput(float x, float y);
+    void sendSplit();
+
 
     void sendUdpHello(uint32_t id);
     std::vector<Message> receive();

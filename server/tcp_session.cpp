@@ -1,4 +1,4 @@
-#include "tcp_session.h"
+﻿#include "tcp_session.h"
 
 #include "protocol.h"
 
@@ -83,9 +83,14 @@ void TcpSession::doReadBody(uint8_t type, uint16_t len)
         if (type == protocol::MSG_JOIN)
         {
             protocol::JoinMsg msg;
-            if (self->playerId_ == 0 && protocol::parse_join(self->body_, msg))
+            if (protocol::parse_join(self->body_, msg))
             {
-                self->playerId_ = self->game_.join(std::move(msg.name));
+                if (self->playerId_ != 0)
+                {
+                    self->game_.leave(self->playerId_);
+                    self->udp_.unregisterClient(self->playerId_);
+                }
+                self->playerId_ = self->game_.join(std::move(msg.name), self->playerId_);
                 self->send(protocol::make_welcome(self->playerId_));
             }
         }
@@ -95,6 +100,11 @@ void TcpSession::doReadBody(uint8_t type, uint16_t len)
             if (self->playerId_ != 0 && protocol::parse_input(self->body_, msg))
                 self->game_.setTarget(self->playerId_, msg.x, msg.y);
         }
+        else if (type == protocol::MSG_SPLIT)
+        {
+            if (self->playerId_ != 0)
+                self->game_.split(self->playerId_);
+        }
         else if (type == protocol::MSG_LEAVE)
         {
             self->close();
@@ -103,12 +113,6 @@ void TcpSession::doReadBody(uint8_t type, uint16_t len)
 
         self->doReadHeader();
     };
-
-    if (len == 0)
-    {
-        onBody({}, 0);
-        return;
-    }
 
     net::async_read(sock_, net::buffer(body_), onBody);
 }
