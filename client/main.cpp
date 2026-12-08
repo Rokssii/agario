@@ -1,37 +1,65 @@
-﻿#include "app.h"
+﻿// Точка входа клиента.
+//
+// Аргументы необязательны и перекрывают сохранённые настройки:
+//   agar_client [хост] [tcp] [udp] [имя]
+// Без аргументов берутся agar_settings.txt рядом с exe, а если файла нет —
+// 127.0.0.1, порты 9002/9003 и имя Player.
+
+#include "app.h"
+#include "journal.h"
+#include "paths.h"
+#include "settings.h"
 
 #include <iostream>
 #include <string>
 
 #ifdef _WIN32
+#ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
+#endif
 #include <windows.h>
 #endif
 
-int main(int argc, char const* argv[])
+namespace {
+
+// Окно командной строки клиент не открывает. Текст ошибки всё равно попадает
+// в agar_client.log. MessageBox нужен, если окно SFML ещё не создалось
+// и прочитать журнал человек прямо сейчас не может.
+void reportStartupError(const char* text)
 {
 #ifdef _WIN32
-    SetConsoleOutputCP(CP_UTF8);
-    SetConsoleCP(CP_UTF8);
+    MessageBoxA(nullptr, text, "Agario", MB_OK | MB_ICONERROR);
+#else
+    std::cerr << "Error: " << text << '\n';
 #endif
+}
 
-    const std::string host = (argc > 1) ? argv[1] : "127.0.0.1";
-    const unsigned short tcpPort = (argc > 2)
-        ? static_cast<unsigned short>(std::stoi(argv[2]))
-        : 9002;
-    const unsigned short udpPort = (argc > 3)
-        ? static_cast<unsigned short>(std::stoi(argv[3]))
-        : 9003;
+}  // namespace
+
+int main(int argc, char** argv)
+{
+    // Журнал открываем до любых действий, которые могут бросить исключение.
+    // Иначе сообщение об ошибке запуска некуда будет записать.
+    journal::open(executableDirectory() / "agar_client.log");
+    journal::write("Client started");
 
     try {
-        const std::string name = (argc > 4) ? argv[4] : "Player";
-    App app(host, tcpPort, udpPort, name);
+        Settings settings = Settings::load(settingsFilePath());
+        if (argc > 1)
+            settings.host = argv[1];
+        if (argc > 2)
+            settings.tcp = argv[2];
+        if (argc > 3)
+            settings.udp = argv[3];
+        if (argc > 4)
+            settings.name = argv[4];
+
+        App app(std::move(settings));
         app.run();
-    }
-    catch (const std::exception& e) {
-        std::cerr << "Error: " << e.what() << '\n';
+    } catch (const std::exception& error) {
+        journal::write(std::string("Error: ") + error.what());
+        reportStartupError(error.what());
         return 1;
     }
-
     return 0;
 }

@@ -3,3 +3,8 @@
 .idea/
 boost_1_92_0/
 build/
+out/
+agar_settings.txt
+records.txt
+agar_client.log
+agar_server.log

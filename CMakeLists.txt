@@ -37,3 +37,9 @@ endif()
 if(BUILD_CLIENT)
     add_subdirectory(client)
 endif()
+
+# Тест протокола не тянет ни SFML, ни Boost: его можно собрать отдельно.
+option(BUILD_TESTS "Build protocol round-trip test" ON)
+if(BUILD_TESTS)
+    add_subdirectory(tests)
+endif()
