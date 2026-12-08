@@ -38,6 +38,14 @@ Linux:
 
 Для клиента на Linux нужны библиотеки X11, OpenGL и FreeType.
 
+Установщик Windows (нужны уже собранные `agar_client.exe` и `agar_server.exe`, а также [Inno Setup 6](https://jrsoftware.org/isinfo.php)):
+
+```powershell
+.\installer\build-installer.ps1
+```
+
+Получается `out\installer\Agario-1.0.0-Setup.exe`. В него входят клиент, сервер и библиотеки Visual C++. Их не нужно ставить отдельно.
+
 ## Запуск
 
 Сначала сервер, затем клиент. Порты по умолчанию: TCP `9002`, UDP `9003`.
